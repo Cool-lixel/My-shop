@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Shop</h1>
+<div id="products"></div>
+
+<h2>Chat Admin</h2>
+<div id="chat"></div>
+<form id="chatForm">
+<input type="text" name="message" placeholder="Kirim chat..." required>
+<button type="submit">Kirim</button>
+</form>
+
+<script>
+function escapeHTML(str){return str.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m])}
+
+async function loadProducts(){
+  const res = await fetch('/shop')
+  const data = await res.json()
+  const container = document.getElementById('products')
+  container.innerHTML = ''
+  data.forEach(p=>{
+    const div = document.createElement('div')
+    div.textContent = `Nama: ${escapeHTML(p.name)}\nDeskripsi: ${escapeHTML(p.description)}\nHarga: Rp ${p.price}`
+    container.appendChild(div)
+  })
+}
+
+async function loadChats(){
+  const res = await fetch('/chat')
+  const data = await res.json()
+  const container = document.getElementById('chat')
+  container.innerHTML = ''
+  data.forEach(c=>{
+    const div = document.createElement('div')
+    div.textContent = `${escapeHTML(c.username)}: ${escapeHTML(c.message)}`
+    container.appendChild(div)
+  })
+}
+
+document.getElementById('chatForm').addEventListener('submit', async e=>{
+  e.preventDefault()
+  const message = e.target.message.value
+  const username = localStorage.getItem('loggedInUser')
+  if(!username){ alert('Harus login dulu'); return }
+  await fetch('/chat',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username,message})})
+  e.target.reset()
+  loadChats()
+})
+
+loadProducts()
+loadChats()
+setInterval(loadChats,5000)
+</script>
+</body>
+</html>

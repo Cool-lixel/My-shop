@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+if(localStorage.getItem('adminLoggedIn')!=='true'){alert('Harus login admin');window.location.href='/admin-login.html'}
+</script>
+
+<h1>Admin Panel</h1>
+
+<h2>Tambah Produk</h2>
+<form id="addForm">
+<input type="text" name="name" placeholder="Nama" required>
+<textarea name="description" placeholder="Deskripsi" required></textarea>
+<input type="number" name="price" placeholder="Harga" required>
+<input type="text" name="image" placeholder="URL Gambar" required>
+<button type="submit">Tambah</button>
+</form>
+
+<h2>Chat User</h2>
+<div id="chatAdmin"></div>
+
+<script>
+function escapeHTML(str){return str.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m])}
+
+document.getElementById('addForm').addEventListener('submit', async e=>{
+  e.preventDefault()
+  const fd=new FormData(e.target)
+  await fetch('/admin/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    name:escapeHTML(fd.get('name')),
+    description:escapeHTML(fd.get('description')),
+    price:Number(fd.get('price')),
+    image:fd.get('image')
+  })})
+  alert('Produk ditambah')
+  e.target.reset()
+})
+
+async function loadAdminChats(){
+  const res=await fetch('/chat')
+  const data=await res.json()
+  const container=document.getElementById('chatAdmin')
+  container.innerHTML=''
+  data.forEach(c=>{
+    const div=document.createElement('div')
+    div.textContent=`${escapeHTML(c.username)}: ${escapeHTML(c.message)}`
+    container.appendChild(div)
+  })
+}
+loadAdminChats()
+setInterval(loadAdminChats,5000)
+</script>
+</body>
+</html>
